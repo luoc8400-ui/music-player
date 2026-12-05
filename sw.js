@@ -1,4 +1,4 @@
-const CACHE_NAME = 'music-player-v12';
+const CACHE_NAME = 'music-player-v13';
 const urlsToCache = [
   // 关键：移除 './'，避免缓存重定向
   './index.html',
@@ -34,6 +34,8 @@ self.addEventListener('fetch', event => {
   const AUDIO_EXTS = ['.mp3', '.ogg', '.wav'];
   const isAudio = AUDIO_EXTS.some(ext => url.pathname.endsWith(ext)) || event.request.destination === 'audio';
   const isLyrics = url.pathname.endsWith('.lrc');
+  // 歌单随时会改：网络优先，保证加歌后立刻可见
+  const isData = url.pathname.endsWith('/playlist.json');
   if (event.request.mode === 'navigate') {
     event.respondWith(handleNavigation(event.request));
     return;
@@ -42,6 +44,11 @@ self.addEventListener('fetch', event => {
   // 关键：音频完全绕过 SW，避免后台因 SW 挂起而暂停
   if (isAudio) {
     event.respondWith(fetch(event.request));
+    return;
+  }
+
+  if (isData) {
+    event.respondWith(networkFirstCache(event.request));
     return;
   }
 
