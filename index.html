@@ -540,9 +540,7 @@
                 this.maxRecentHistory = 20;
                 this._msReady = false;
                 
-                // CDN config
-                this.CDN_BASE = "https://cdn.jsdelivr.net/gh/luoc8400-ui/music-player@latest/";
-                this.PAGE_BASE = "";
+                // 资源同源托管：GitHub 仓库 + Cloudflare Pages
                 
                 this.initializeElements();
 
@@ -590,9 +588,6 @@
              * @param {string} type - "media" for CDN, "data" for Pages
              */
             getResourceUrl(path, type) {
-                if (type === 'media') {
-                    return this.CDN_BASE + path;
-                }
                 return './' + path;
             }
 bindEvents() {

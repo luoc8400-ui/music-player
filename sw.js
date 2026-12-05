@@ -1,4 +1,4 @@
-const CACHE_NAME = 'music-player-v11';
+const CACHE_NAME = 'music-player-v12';
 const urlsToCache = [
   // 关键：移除 './'，避免缓存重定向
   './index.html',
@@ -34,16 +34,8 @@ self.addEventListener('fetch', event => {
   const AUDIO_EXTS = ['.mp3', '.ogg', '.wav'];
   const isAudio = AUDIO_EXTS.some(ext => url.pathname.endsWith(ext)) || event.request.destination === 'audio';
   const isLyrics = url.pathname.endsWith('.lrc');
-  const isCDN = url.hostname === 'cdn.jsdelivr.net';
-
   if (event.request.mode === 'navigate') {
     event.respondWith(handleNavigation(event.request));
-    return;
-  }
-
-  // CDN ???jsDelivr?????????????
-  if (isCDN) {
-    event.respondWith(networkFirstCache(event.request));
     return;
   }
 
@@ -72,59 +64,6 @@ async function handleNavigation(req) {
     const cached = await caches.match('./index.html');
     return cached || new Response('offline', { status: 503 });
   }
-}
-
-async function handleAudioRequest(event, url) {
-  const normalizedReq = new Request(url.href, { method: 'GET' });
-  try {
-    const resp = await fetch(event.request);
-    // 只缓存完整响应，避免缓存 206 部分内容
-    if (resp.ok && resp.status === 200) {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.put(normalizedReq, resp.clone());
-    }
-    return resp;
-  } catch (e) {
-    const cached = await caches.match(normalizedReq);
-    return cached || new Response('offline', { status: 503 });
-  }
-}
-
-async function handleRangeRequest(event, url) {
-  const normalizedReq = new Request(url.href, { method: 'GET' });
-  const cache = await caches.open(CACHE_NAME);
-  let cached = await cache.match(normalizedReq);
-
-  if (!cached) {
-    const networkResp = await fetch(normalizedReq);
-    if (!networkResp.ok) return networkResp;
-    if (networkResp.status === 200) {
-      await cache.put(normalizedReq, networkResp.clone());
-    }
-    cached = networkResp.clone();
-  }
-
-  // 优化：使用 Blob 切片替代 arrayBuffer 全量读取
-  const blob = await cached.blob();
-  const total = blob.size;
-  const { start, end } = parseRangeHeader(event.request.headers.get('range'), total);
-  const contentType = cached.headers.get('Content-Type') || 'audio/mpeg';
-  const chunk = blob.slice(start, end + 1, contentType);
-
-  const headers = new Headers(cached.headers);
-  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
-  headers.set('Accept-Ranges', 'bytes');
-  headers.set('Content-Length', String(end - start + 1));
-  headers.set('Content-Type', contentType);
-
-  return new Response(chunk, { status: 206, headers });
-}
-
-function parseRangeHeader(rangeHeader, totalLength) {
-  const matches = /bytes=(\d+)-(\d+)?/.exec(rangeHeader || '');
-  const start = matches ? Number(matches[1]) : 0;
-  const end = matches && matches[2] ? Number(matches[2]) : (totalLength - 1);
-  return { start, end };
 }
 
 function cacheFirst(req) {

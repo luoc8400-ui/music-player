@@ -1,0 +1,27 @@
+# Cloudflare Pages 缓存策略
+# 歌曲文件：长期缓存（文件名不变就能命中缓存；替换同名歌曲请改名或等 30 天后生效）
+/song/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+# 页面外壳、歌单、SW：始终回源校验，保证更新即时生效
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/admin.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/playlist.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 封面图缓存一天
+/cover.jpg
+  Cache-Control: public, max-age=86400
